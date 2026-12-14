@@ -75,6 +75,7 @@ git clone https://github.com/cg1618-apps/media.git media
 git clone https://github.com/cg1618-apps/food.git food
 git clone https://github.com/cg1618-apps/travel.git travel
 git clone https://github.com/cg1618-apps/art.git art
+git clone https://github.com/cg1618-apps/health.git health
 ```
 
 **Every app sits at `cg1618\<app>`.** This repository's `.gitignore` ignores
@@ -133,6 +134,7 @@ docker exec cg1618-dev-db createdb -U postgres media
 docker exec cg1618-dev-db createdb -U postgres food
 docker exec cg1618-dev-db createdb -U postgres travel
 docker exec cg1618-dev-db createdb -U postgres art
+docker exec cg1618-dev-db createdb -U postgres health
 ```
 
 There are no `_test` databases to create. Every test run creates its own
@@ -172,6 +174,7 @@ machine:
 | `food` | 8001 | 5174 |
 | `travel` | 8002 | 5175 |
 | `art` | 8003 | 5176 |
+| `health` | 8004 | 5177 |
 
 When a port will not free, free it. Do not start the app on another port: the
 next port up belongs to another app. [dev-ports.md](dev-ports.md) explains how
@@ -237,4 +240,5 @@ creates and drops its own database. See "Test runs are isolated by database"
 in `CLAUDE.md`.
 
 Each app should also answer on its health route at its uvicorn port:
-`/api/health` for `media` and `travel`, `/health` for `food` and `art`.
+`/api/health` for `media`, `travel` and `health`, `/health` for `food` and
+`art`.

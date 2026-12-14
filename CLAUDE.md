@@ -77,8 +77,10 @@ them and does not contain them.
 | `food` | Ingredient library, how to pick and preserve them, recipes and general recipes, what is cookable with notes, the cooking schedule, what is in the kitchen now, desserts with health information, a random picker, restaurants. |
 | `travel` | Packing and buying lists, rules, transport information, and the current planned trip. The smallest of the four. |
 | `art` | Practice records and progress, a stopwatch and timer, what to draw, references, schedule, tool notes, libraries of expressions and accessories, a roadmap, and artists worth following. |
+| `health` | Body measurements — weight, blood pressure, heart rate, sleep — and exercise. The newest, and `planned` in `apps.yml` until it can serve. |
 
-All four exist and all four are `live` in `apps.yml`. **Their exposure is not
+`media`, `food`, `travel` and `art` are `live` in `apps.yml`; `health` is
+`planned`, which reserves its hostname, port and database without routing it. **Their exposure is not
 uniform, and `apps.yml` is the only statement of it that counts** — `media` and
 `food` are `public`, `travel` and `art` are `cloudflare-access`, so those two
 need an Access application covering their hostname before they serve. A

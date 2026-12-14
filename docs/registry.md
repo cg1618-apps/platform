@@ -422,6 +422,7 @@ derived rather than remembered:
 | `food` | 8001 | 5174 |
 | `travel` | 8002 | 5175 |
 | `art` | 8003 | 5176 |
+| `health` | 8004 | 5177 |
 
 `media` keeps the ports it has always had, which is what the rule was fitted
 to. Two things each app's dev setup must do, because the failure modes are

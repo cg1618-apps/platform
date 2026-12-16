@@ -258,9 +258,9 @@ files, no shared state, no ordering between them.
 not a subagent doing the wrong thing loudly; it is three of them doing subtly
 different things and the differences only showing up two tasks later.
 
-## Two Development Machines (company / home)
+## Two Development Machines (company / personal)
 
-Work is developed on two machines — **company** and **home** — and is often
+Work is developed on two machines — **company** and **personal** — and is often
 stopped halfway on one and continued on the other.
 
 - **Code travels by git (`origin`). Nothing else does.** `.env`,
@@ -275,6 +275,14 @@ stopped halfway on one and continued on the other.
   machine has its own, and each names itself — so read it rather than inferring
   the machine from a path or from memory. Never copy one machine's to the other,
   and never commit it.
+- **`personal` names the machine, not the place it is in.** It is a laptop, and
+  is often away from home. "Home" in these docs means the place: the house the
+  box stands in and its network.
+- **Only personal can SSH to the box.** `ssh homelab-tunnel` goes through
+  Cloudflare and works wherever the laptop is. `ssh homelab` is the direct LAN
+  route and works only at home, so a timeout on it usually means the laptop is
+  somewhere else, not that the box is down. Company has no SSH access, by
+  choice: work that needs the box is done on personal.
 - **The box is not one of the two machines**, and never participates in a
   handover. It is production: it takes code from `main` and data from its own
   dumps.
@@ -290,7 +298,7 @@ moved; run migrations before restoring any data; then build whatever the app
 serves from a build directory.
 
 **Both machines are on this layout.** Company's pre-migration clone of the
-archived `cgentle1618/anime_site` has been deleted; home still keeps its own,
+archived `cgentle1618/anime_site` has been deleted; personal still keeps its own,
 for nothing but the gitignored `static/covers/` it holds. The media tracker's
 `docs/switching-environments.md` holds the per-machine detail; read it from
 the machine rather than from memory.

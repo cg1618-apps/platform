@@ -13,18 +13,18 @@ authentication gate in front of it.
 **Access is the gate, and sshd's key check stands behind it.** Neither is
 trusted to be the only one.
 
-**The LAN is the default route and the tunnel the second.** The only client is
-the home machine, which is almost always on the box's network. There the LAN
-is faster, and it still works when `cloudflared` is what is broken, which is
-exactly when the box most needs reaching. Making the tunnel the default buys
-one route that works from anywhere, which is worth little with one client that
-is nearly always at home. The tunnel is for when the client is away, and for
-finding the box after DHCP has moved it.
+**Both routes are kept, and each has its own name.** The only client is the
+personal machine, a laptop that is sometimes at home and sometimes not. At home
+the LAN is faster, and it still works when `cloudflared` is what is broken,
+which is exactly when the box most needs reaching. Away from home only the
+tunnel works, and it is also how the box is found after DHCP has moved it.
+One name covering both routes was not taken: which route is in use is the first
+thing to know when a connection fails.
 
 **The company machine is not a client, on purpose.** It could reach the box
 the same way, but that would put the tunnel client, a key for the box and its
 hostname on a company-managed machine, and the traffic on the company network.
-Work that needs the box is rare enough to wait for the home machine.
+Work that needs the box is rare enough to wait for the personal machine.
 
 **It is emitted by `bin/generate_ingress.py`, like the apex, rather than
 listed in `apps.yml`, like `logs`.** `logs` is registered so that

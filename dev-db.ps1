@@ -48,8 +48,8 @@ $compose = @('docker', 'compose', '-f', $composeFile)
 # --- WHEN THAT STDERR IS REDIRECTED, and $ErrorActionPreference = 'Stop' then
 # --- makes it terminating - so `compose create` throws on " Network ...
 # --- Creating ", which is progress output rather than an error. pwsh 7 does
-# --- not do this, which is why this script ran at home and failed on the
-# --- machine that has only 5.1.
+# --- not do this, which is why this script ran on personal and failed on
+# --- company, which has only 5.1.
 # ---
 # --- Exit codes are what this script actually checks ($LASTEXITCODE below), so
 # --- the preference is relaxed for the duration of the call and restored in a

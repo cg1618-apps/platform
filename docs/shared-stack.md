@@ -107,15 +107,15 @@ deploy cadences.
 ## SSH through the tunnel
 
 `ssh.cg1618.com` routes to the box's own sshd, so the box can be reached from
-anywhere and not only from the home LAN. **It is the second route, not the
-default:** the direct LAN connection is faster and still works when
-`cloudflared` is what is broken, so `homelab` is the LAN and the tunnel is
-`homelab-tunnel` (below).
+anywhere and not only from the home LAN. `homelab-tunnel` is that route, and
+`homelab` is the direct LAN connection (below). **At home, prefer `homelab`:**
+it is faster and still works when `cloudflared` is what is broken. **Anywhere
+else, `homelab-tunnel` is the only route.**
 
-**Only the home machine is a client.** The company machine deliberately has no
+**Only the personal machine is a client.** The company machine deliberately has no
 `cloudflared`, no `~/.ssh/config` entry and no key for the box, so that nothing
 about the box goes over the company network; work that needs the box waits for
-the home machine. That absence is a decision, not an unfinished setup —
+the personal machine. That absence is a decision, not an unfinished setup —
 nothing should "fix" it. Each machine's `CLAUDE.local.md` says which one it is. The ingress rule is
 `ssh://host.docker.internal:22`, and the `extra_hosts` entry on `cloudflared`
 is what makes that name resolve inside the container: `host-gateway` maps it
@@ -147,7 +147,7 @@ Cloudflare dashboard, in this order:
 **On a client**, install `cloudflared` (`winget install --id
 Cloudflare.cloudflared` on Windows) and give `~/.ssh/config` two hosts. The
 plain name is the LAN, so every `ssh homelab` in these docs goes straight to
-the box; the tunnel has to be asked for by name:
+the box; away from home, read it as `ssh homelab-tunnel`:
 
 ```
 Host homelab
@@ -166,10 +166,9 @@ and the token is cached after that.
 
 **`homelab-tunnel` is for when the LAN route cannot work**: the client is away
 from home, or the box's address has moved and has not been found again yet.
-`homelab` needs the client on the same network as the box, and its address is
-whatever DHCP last handed out, so a timeout on it after a power cut usually
-means a new address rather than a dead box. The tunnel route is the slower of
-the two and depends on `cloudflared`, which is why it is not the default.
+When `homelab` times out, check which network the client is on first. At home,
+a timeout after a power cut usually means a new address rather than a dead box,
+because the address is whatever DHCP last handed out.
 
 **The tunnel needs the box online.** The box is on wired Ethernet at home,
 behind the H3C router, so a tunnel timeout means the box, its link or the

@@ -159,7 +159,7 @@ def test_the_old_volume_is_only_ever_read():
 # The company machine has Windows PowerShell 5.1 and no pwsh 7. 5.1 turns a
 # native command's stderr into ErrorRecords *when that stderr is redirected*,
 # and `$ErrorActionPreference = 'Stop'` then makes benign progress output throw.
-# This script did that twice and failed on 5.1 while working at home, which is
+# This script did that twice and failed on 5.1 while working on personal, which is
 # the worst shape a per-machine difference can take: the script that exists to
 # protect four apps' data is the one that will not run.
 

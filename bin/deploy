@@ -163,7 +163,7 @@ KEEP=5
 #   - A FIX to the hook cannot deploy itself, for the same reason: the run
 #     that would ship it calls the broken copy first. Recovering means an ssh
 #     to the box, which is not available from every machine this is developed
-#     on, so a routine hook change becomes a trip home.
+#     on, so a routine hook change waits for the one that can.
 #
 # A manual run has no such gap - it deploys the checkout in front of you, so
 # the checkout's hook is the right one and nothing is fetched behind your

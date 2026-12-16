@@ -480,6 +480,28 @@ def test_declaring_no_migrations_with_a_hook_present_is_refused():
     ].split("fi")[0]
 
 
+# --- the gated paths, compared as a set -------------------------------------
+
+
+def test_an_apps_gated_paths_are_normalised_without_joining_them():
+    """Runs the line itself, with more than one path.
+
+    It once held a raw carriage return, which an editor turned into a line
+    feed: every separator was deleted, "/api/edit" and "/edit" became
+    "/api/edit/edit", and an app with two gated paths could not deploy. One
+    path alone passes either way, and a search of the source cannot see it.
+    """
+    exe = usable_bash()
+    if exe is None:
+        pytest.skip("no working bash on this machine")
+    line = re.search(r'^APP_GATED="\$\(printf.*?\)"$', text(DEPLOY), re.M | re.S)
+    assert line, "bin/deploy no longer normalises APP_GATED this way"
+    script = f'app_gated="$(cat)"\n{line.group(0)}\nprintf %s "$APP_GATED"'
+    for shipped in (b"/edit\n/api/edit\n", b"/edit\r\n\r\n/api/edit\r\n"):
+        out = subprocess.run([exe, "-c", script], input=shipped, capture_output=True, check=True)
+        assert out.stdout == b"/api/edit,/edit", shipped
+
+
 # --- what the hook is told --------------------------------------------------
 
 

@@ -259,8 +259,7 @@ fi
 
 # Strip CR, drop blank lines, sort - the comparison is about the SET of paths,
 # not the order they happen to be written in, in either place.
-APP_GATED="$(printf '%s' "${app_gated}" | tr -d '
-' | sed '/^[[:space:]]*$/d' | sort | paste -sd, -)"
+APP_GATED="$(printf '%s' "${app_gated}" | tr -d '\r' | sed '/^[[:space:]]*$/d' | sort | paste -sd, -)"
 [ -n "${APP_GATED}" ] || APP_GATED="-"
 
 if [ "${REG_GATED}" != "${APP_GATED}" ]; then

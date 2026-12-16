@@ -92,6 +92,21 @@ apps:
     status: live
     description: Practice records, references, schedule, and the drawing roadmap
 
+  - name: health
+    hostname: health.cg1618.com
+    port: 8004
+    database: health
+    repo: git@github.com:cg1618-apps/health.git
+    # Health data is on bin/validate_apps.py's never-public list, so unlike
+    # travel and art this is not expected to flip: the edge gate is the
+    # permanent one. Planned until the repository can serve - see
+    # docs/registry.md, "Adding an application".
+    exposure: cloudflare-access
+    health_path: /api/health
+    migrations: true
+    status: planned
+    description: Body measurements and exercise
+
   # The box's own observability, and the first entry that is NOT an app in
   # its own repository. It is here rather than emitted unconditionally like
   # the apex page for one reason: bin/check-exposure iterates this file, so a

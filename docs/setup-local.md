@@ -75,6 +75,7 @@ git clone https://github.com/cg1618-apps/media.git media
 git clone https://github.com/cg1618-apps/food.git food
 git clone https://github.com/cg1618-apps/travel.git travel
 git clone https://github.com/cg1618-apps/art.git art
+git clone https://github.com/cg1618-apps/health.git health
 ```
 
 **Every app sits at `cg1618\<app>`.** This repository's `.gitignore` ignores
@@ -130,17 +131,15 @@ starts, create each app's databases yourself:
 
 ```powershell
 docker exec cg1618-dev-db createdb -U postgres media
-docker exec cg1618-dev-db createdb -U postgres media_test
 docker exec cg1618-dev-db createdb -U postgres food
-docker exec cg1618-dev-db createdb -U postgres food_test
 docker exec cg1618-dev-db createdb -U postgres travel
-docker exec cg1618-dev-db createdb -U postgres travel_test
 docker exec cg1618-dev-db createdb -U postgres art
+docker exec cg1618-dev-db createdb -U postgres health
 ```
 
-The `_test` databases are the ones each app's API tests wipe and rebuild, so
-never put real data in one. `art`'s tests create and drop their own scratch
-database, so it needs no `_test` database.
+There are no `_test` databases to create. Every test run creates its own
+`<app>_test_<epoch>_<hex>` database and drops it when it ends, so anything
+named `<app>_test_*` belongs to a run and is never a place for real data.
 
 ## 4. Each app
 
@@ -175,6 +174,7 @@ machine:
 | `food` | 8001 | 5174 |
 | `travel` | 8002 | 5175 |
 | `art` | 8003 | 5176 |
+| `health` | 8004 | 5177 |
 
 When a port will not free, free it. Do not start the app on another port: the
 next port up belongs to another app. [dev-ports.md](dev-ports.md) explains how
@@ -235,9 +235,10 @@ In this repository, `pytest -q` collects `tests/` only — `pytest.ini` pins
 would otherwise walk into four other repositories and fail to import their
 dependencies.
 
-Every app shares one PostgreSQL, so take the machine-wide pytest lock before a
-full test run. See "One pytest at a time, across every repository" in
-`CLAUDE.md`.
+Every app shares one PostgreSQL, and test runs need no coordination: each
+creates and drops its own database. See "Test runs are isolated by database"
+in `CLAUDE.md`.
 
 Each app should also answer on its health route at its uvicorn port:
-`/api/health` for `media` and `travel`, `/health` for `food` and `art`.
+`/api/health` for `media`, `travel` and `health`, `/health` for `food` and
+`art`.

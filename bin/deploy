@@ -163,7 +163,7 @@ KEEP=5
 #   - A FIX to the hook cannot deploy itself, for the same reason: the run
 #     that would ship it calls the broken copy first. Recovering means an ssh
 #     to the box, which is not available from every machine this is developed
-#     on, so a routine hook change becomes a trip home.
+#     on, so a routine hook change waits for the one that can.
 #
 # A manual run has no such gap - it deploys the checkout in front of you, so
 # the checkout's hook is the right one and nothing is fetched behind your
@@ -243,8 +243,9 @@ fi
 # owns the definition and ships deploy/gated-paths; apps.yml carries the
 # declaration because bin/check-exposure runs from the platform repository with
 # no app checkout and needs the strings to have anything to probe. Two copies
-# were accepted deliberately - see docs/notes/decisions.md - on the condition
-# that drift is loud here rather than silent.
+# were accepted deliberately - see
+# docs/notes/decisions/2026-09-19-gated-paths-defined-by-the-app.md - on the
+# condition that drift is loud here rather than silent.
 #
 # Read from the COMMIT in CI for the same reason as the hook: the working tree
 # can hold uncommitted edits and what ships is what the commit says. Unlike the
@@ -258,7 +259,7 @@ fi
 
 # Strip CR, drop blank lines, sort - the comparison is about the SET of paths,
 # not the order they happen to be written in, in either place.
-APP_GATED="$(printf '%s' "${app_gated}" | tr -d '' | sed '/^[[:space:]]*$/d' | sort | paste -sd, -)"
+APP_GATED="$(printf '%s' "${app_gated}" | tr -d '\r' | sed '/^[[:space:]]*$/d' | sort | paste -sd, -)"
 [ -n "${APP_GATED}" ] || APP_GATED="-"
 
 if [ "${REG_GATED}" != "${APP_GATED}" ]; then

@@ -1,6 +1,6 @@
 # The application registry
 
-Last verified: 2026-10-08
+Last verified: 2026-11-19
 
 `apps.yml` at the root of this repository is the one source of truth about which
 applications exist on the box and what each one is allowed to claim. The
@@ -30,9 +30,9 @@ tunnel and linked from the apex page. Routing a planned app would publish a
 hostname that answers 502, which is worse than one that does not resolve.
 
 `path` is **optional and no app sets it today**: a checkout lives at
-`<apps dir>/<name>` — `${APPS_DIR:-$HOME}/<name>`. `media` was the one
-exception, at `~/anime_site`, until that checkout was renamed to `~/media` on
-2026-09-21 and the key came out of its entry. A leading `~/` means `$HOME`;
+`<apps dir>/<name>` — `${APPS_DIR:-$HOME}/<name>` — so a checkout's
+directory carries its app's name, or its entry sets `path` to say where it is
+instead. A leading `~/` means `$HOME`;
 anything else must be absolute, and the schema forbids whitespace in the
 value.
 
@@ -63,6 +63,29 @@ too — the registry and the repository disagree, and which one is right is a
 person's decision rather than a script's guess. Before the key existed, an
 absent hook and a hook that had lost its `+x` were the same observation, and
 the second one deploys an unapproved migration with no rollback target.
+
+`gated_paths` is the same kind of declaration, for a `public` app's write
+surface: the path prefixes that sit behind Access while the rest of the
+hostname answers ungated. **The app owns the definition** — one constant its
+routers derive their prefix from and its tests assert against, generated into
+`deploy/gated-paths` beside `deploy/migrations`, one path per line, LF. The
+registry carries a copy because `bin/check-exposure` runs from this repository
+with no app checkout and needs the strings to have anything to probe.
+`bin/deploy` compares the two as sets, reading the app's file from the commit
+being deployed, and refuses when they disagree in either direction. A path in
+the app that the registry lacks is a write surface nothing probes, and a path
+in the registry that the app lacks is a gate nobody is behind; which one is
+right is a person's call. `bin/validate_apps.py` refuses `gated_paths` on an
+app that is not `public`, and refuses `/`. Why the app is the authority and
+two copies are accepted:
+[2026-09-19-gated-paths-defined-by-the-app.md](notes/decisions/2026-09-19-gated-paths-defined-by-the-app.md).
+
+**`deploy/gated-paths` is data, not a hook, and its mode is `100644`.** Nothing
+execs it, so none of the executable-bit rules around `deploy/migrations` apply,
+however much the analogy invites them. A check asserting `100755` on it would
+fail forever, reporting a permission problem that does not exist. Assert
+`100644` and LF, with the same `git ls-tree HEAD` mechanism and a different
+expected value.
 
 Only things that **exist** are listed. An entry claims a hostname, a port and
 a database; claiming them for something unbuilt is how a registry stops being
@@ -188,6 +211,17 @@ for null is not an exemption for a wrong name. `bin/provision` refuses such an
 entry by name before it looks at anything else, because "declares no database"
 would also be true and would send the reader after the wrong thing.
 
+Two alternatives were rejected. A made-up `cg1618-apps/logs` would put a
+repository in the registry that does not exist, so `bin/provision` would clone
+nothing and the entry would lie. Emitting the hostname unconditionally from
+`bin/generate_ingress.py`, like the apex rule, would route it while leaving it
+outside the only check that asks whether the gate is real.
+
+The apex page renders every entry, so it lists `logs`. That costs nothing:
+every hostname with a Cloudflare certificate is already in the public
+Certificate Transparency logs, so hiding it from the apex page would hide it
+from nobody.
+
 ## Exposure, and where the gate lives
 
 | Value | Who authenticates | When it fits |
@@ -202,6 +236,13 @@ itself should keep shareable routes under their own prefix from the start, so
 that opening them up later is an Access policy edit rather than a redesign. The
 same applies in reverse to a `public` app: put the write surface under its own
 prefix and protect that, or a public hostname is a public editor.
+
+`apps.yml` says what an app's exposure should be, and Access is configured in
+a dashboard this repository cannot see. **`bin/check-exposure` connects the
+two by asking the open internet**, the only place an ungated hostname looks
+different from a gated one. It is deliberately the opposite of `bin/health`,
+which probes from inside the container so that a tunnel hiccup cannot roll
+back good code.
 
 **`bin/check-exposure` asks the question in both directions.** For each
 declared prefix it probes the prefix itself and asserts the Access redirect is
@@ -253,6 +294,121 @@ would otherwise discover: building the frontend (a bundle that does not compile
 should fail the pull request, not the deploy) and `shellcheck` on any shell the
 app ships.
 
+### What runs when
+
+An app's `test` job runs a different amount depending on what triggered it.
+It stays **one job named `test`** whose steps are conditioned on the event and
+the changed paths, so `test` remains the single required check and no ruleset
+changes with it.
+
+| trigger | runs |
+| --- | --- |
+| pull request into `dev` | the fast checks: one migration head, linters, unit tests, frontend lint, tests and build |
+| …that touches migrations or models | the fast checks, plus the from-zero build, the release round trip and that revision's own tests |
+| `merge_group` (the merge queue into `dev`) | the full suite |
+| pull request into `main` (the release) | the full suite |
+
+A docs-only change still skips everything, whatever the trigger (see "A pull
+request that changes only docs passes in seconds" below).
+
+**This is only safe where the app merges into `dev` through a merge queue**,
+because the queue's run is where the full suite now happens before anything
+lands. The queue is a `dev` ruleset of its own, covering `refs/heads/dev`
+only, so a release into `main` is merged by hand as before. The workflow must
+trigger on `merge_group` **before** the queue is enabled; otherwise a queued
+pull request waits for a `test` that never runs. `media`'s `ci.yml` is the
+worked example of a workflow that serves both events.
+
+## How an app's tests use the shared server
+
+Every app's tests run against one PostgreSQL server — the platform's dev
+database on a laptop, a service container in CI. What makes two test runs
+collide is not the shared server but a **shared database name**: a run that
+drops and recreates `food_test` wipes every other run using `food_test`, and
+the result is spurious "relation does not exist" and unique-constraint
+failures that look like real breakage. A machine-wide pytest lock used to
+serialise every run for that reason; it is retired now that every app meets
+the rule below.
+
+### One database per test run
+
+- **A test session creates `<app>_test_<epoch>_<hex>`**, builds the schema in
+  it, and drops it `WITH (FORCE)` when the session ends. The name is never
+  fixed, and never read from `.env`.
+- **At start, it drops any leftover `<app>_test_*` database that has no
+  connections and is more than two hours old**, so a crashed or interrupted
+  run leaves nothing behind for long. The age is what the epoch in the name is
+  for: a database a neighbouring run has just created may have no connection
+  yet — between `CREATE DATABASE` and its migration subprocess connecting —
+  and must not be swept in that gap. A database with connections is never
+  touched.
+- **Connect on `127.0.0.1`, not `localhost`.** Windows resolves `localhost` to
+  `::1` first, the dev database publishes on `127.0.0.1` only, and every new
+  connection then waits about 21 s before falling back — which turns
+  scratch-database tests from seconds into many minutes. Each app's
+  `tests/databases.py` rewrites `localhost` when it builds a URL.
+- **Every scratch database follows the same rule**, not only the main one. A
+  from-zero migration test that builds into a fixed name such as
+  `<app>_<topic>_migration_test` collides with itself in exactly the same way.
+  Every app keeps this in `tests/databases.py`; `media`'s is the reference.
+
+**Runs are isolated only when, besides the above:**
+
+- no test writes outside `tmp_path` (a fixed file path is a fixed database
+  name by another route), and
+- no test creates a cluster-wide object — `CREATE ROLE`, a tablespace, a
+  database with a fixed name — since those are shared by every database on the
+  server.
+
+**All four apps meet this, and a new test that breaks it is a defect.** One
+fixed name brings the collisions back for every run of that app, and a session
+cannot tell from the outside that it has happened.
+
+One database per run is also the prerequisite for running tests in parallel
+within one run (pytest-xdist, one database per worker). Whether to do that is
+a separate decision, not part of this one.
+
+### Migration tests: what is permanent and what is retired
+
+Two kinds of test guard migrations, and they have different lifetimes.
+
+**Generic guards stay forever:**
+
+- the chain builds from zero and the result matches the models;
+- there is exactly one head;
+- the release round trip, below.
+
+**A revision-specific test** — one that exercises what a particular revision
+does to existing data — is written in the same branch as its revision. It is
+deleted only once that revision is **deployed**, not merely held by `main`,
+since the box can lag `main` (see "How a deploy runs"). The evidence is
+**the latest Deploy run for `main`'s head commit finished green**
+(`gh run list -R cg1618-apps/<app> -w deploy.yml -L 1`, its sha checked
+against `main`'s). That needs no route to the box: `bin/deploy` runs the
+migrations and reports success only once the health check answers, so a green
+run for that commit means production is at its head revision. A run still
+pending — the runner offline, or a gated release awaiting approval — is not
+evidence. The deletion is a separate test-only pull request, swept once per
+release — never the branch that adds the revision, and never on the strength
+of a merge alone.
+
+**A test finds the revision before its own through the migration tool's script
+directory**, never by a hard-coded parent id. Reparenting a revision to fix
+two heads (`CLAUDE.md`, "Git Branches") changes its parent, and a test with
+the old id written into it would then test the wrong step without failing.
+
+### The round trip covers the release, not one step
+
+The round-trip test downgrades to **the revision `origin/main` is at** — what
+a rollback of the release would do — then upgrades back to head and compares
+the schema with the one it started from. When `dev` holds no revision beyond
+`main`, it falls back to one step (`-1`).
+
+One step is not enough, because concurrent sessions put several revisions into
+one release, and a downgrade of only the head leaves every earlier one in the
+release unexercised until the day it is needed. Each app implements this with
+its own migration tool.
+
 ## Development ports
 
 Every app must be runnable at the same time on one laptop, so the ports are
@@ -266,6 +422,7 @@ derived rather than remembered:
 | `food` | 8001 | 5174 |
 | `travel` | 8002 | 5175 |
 | `art` | 8003 | 5176 |
+| `health` | 8004 | 5177 |
 
 `media` keeps the ports it has always had, which is what the rule was fitted
 to. Two things each app's dev setup must do, because the failure modes are
@@ -295,12 +452,12 @@ owning a compose file of its own.
 docker exec cg1618-dev-db createdb -U postgres travel  # add an app's database
 ```
 
-It used to be `anime_site_postgres_db` inside **media's** compose project, and
-the name was the smaller half of that problem. The real defect was ownership: a
-`docker compose down` in any media tree removed the server every other app was
-using. A project of its own is what makes that impossible; see
-[notes/decisions.md](notes/decisions.md), "The development database belongs to
-the platform".
+**Ownership is the point, not the name.** A server inside an app's compose
+project is removed by a `docker compose down` in any tree of that app, taking
+every other app's database offline with it — `down` without `-v` leaves the
+named volume, so nothing is lost, but it reads as data loss until someone
+checks `docker events`. In a project of its own, nothing an app runs can
+adopt, recreate or destroy the server.
 
 The consequence to respect is the same one production has: a migration run in
 one app's tree cannot affect another's database, but they share a server, so
@@ -308,14 +465,12 @@ stopping the container stops all of them.
 
 **Per-app containers are a live option and were deliberately not taken here.**
 The prize would not be isolation — apps are already isolated by database, and
-nothing an app does can now touch the server — it would be **parallel test
-runs**, since the machine-wide pytest lock exists precisely because four apps
-share one server. The cost is a port and a postgres process per app, dev
-diverging from production, and a lock that has to become per-app in the same
-instant across five repositories or two sessions take different locks and run
-concurrently, which is the failure the lock exists to prevent. If it is ever
-done, the services are added to `docker-compose.dev-db.yml` as `db-media`,
-`db-food` and so on.
+nothing an app does can now touch the server — and parallel test runs, once
+the other argument for it, are already had on one shared server by giving
+every run its own database (see "How an app's tests use the shared server").
+The cost is a port and a postgres process per app and dev diverging from
+production. If it is ever done, the services are added to
+`docker-compose.dev-db.yml` as `db-media`, `db-food` and so on.
 
 ## Adding an application
 
@@ -393,7 +548,12 @@ done, the services are added to `docker-compose.dev-db.yml` as `db-media`,
 
    `deploy/migrations` is how the platform asks an app about its own schema,
    because reading a version table, deciding what a deploy adds and reversing a
-   migration are all specific to the tool an app chose. It answers three
+   migration are all specific to the tool an app chose. The platform does not
+   run the migration tool itself, even where every app happens to use the same
+   one: which revisions are irreversible, and how that is marked, is the app's
+   knowledge, and a platform running `alembic downgrade` directly would have to
+   carry every app's marker convention and would get it wrong silently the
+   first time an app chose a different one. The hook answers three
    subcommands:
 
    - **`current`** prints the revision the database is at, read from the

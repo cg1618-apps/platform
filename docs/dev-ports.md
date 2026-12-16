@@ -9,6 +9,7 @@ box-wide allocation rather than a per-app preference:
 | `food` | 8001 | 5174 |
 | `travel` | 8002 | 5175 |
 | `art` | 8003 | 5176 |
+| `health` | 8004 | 5177 |
 
 uvicorn takes the app's registered `port`; Vite takes `5173 + (port - 8000)`.
 

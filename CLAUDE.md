@@ -77,8 +77,10 @@ them and does not contain them.
 | `food` | Ingredient library, how to pick and preserve them, recipes and general recipes, what is cookable with notes, the cooking schedule, what is in the kitchen now, desserts with health information, a random picker, restaurants. |
 | `travel` | Packing and buying lists, rules, transport information, and the current planned trip. The smallest of the four. |
 | `art` | Practice records and progress, a stopwatch and timer, what to draw, references, schedule, tool notes, libraries of expressions and accessories, a roadmap, and artists worth following. |
+| `health` | Body measurements — weight, blood pressure, heart rate, sleep — and exercise. The newest, and `planned` in `apps.yml` until it can serve. |
 
-All four exist and all four are `live` in `apps.yml`. **Their exposure is not
+`media`, `food`, `travel` and `art` are `live` in `apps.yml`; `health` is
+`planned`, which reserves its hostname, port and database without routing it. **Their exposure is not
 uniform, and `apps.yml` is the only statement of it that counts** — `media` and
 `food` are `public`, `travel` and `art` are `cloudflare-access`, so those two
 need an Access application covering their hostname before they serve. A
@@ -89,9 +91,11 @@ that is what `bin/check-exposure` asks, and what it caught on `art`.
 `public` is not the absence of a gate either. It means nobody authenticates
 **reads** — the app still owes its own gate on **writes**, and
 `docs/registry.md` says to keep that write surface under its own path prefix.
-Nothing in this repository verifies that: `exposure` is one enum for a whole
-app, and `bin/check-exposure` probes `https://<hostname>` and nothing below it.
-So a public app with an unprotected write prefix passes every check here.
+The app owns that prefix in its `deploy/gated-paths` and `apps.yml` declares
+it in `gated_paths`; `bin/deploy` refuses when the two disagree, and
+`bin/check-exposure` probes each declared path for the Access redirect. What
+nothing here can see is a write route outside every declared prefix — catching
+that is the app's own route-table test.
 
 **Python and PostgreSQL are the only guaranteed common ground.** Framework,
 frontend, migration tool and whether there is a build step at all belong to each
@@ -125,8 +129,8 @@ apps agreeing may be three inheritances of one decision nobody made — and **as
 the reference why**, because what reads as a convention may be a starting point
 that was never revisited. An app that finds the reference wrong and says so is
 this section working; what it rules out is diverging *silently*. The instances
-and the mechanism are in `docs/notes/decisions.md`, "`media` is the reference
-because it is read, not because it is right".
+and the mechanism are in
+`docs/notes/decisions/2026-09-19-media-is-the-reference-because-it-is-read.md`.
 
 **This is about conventions, not about the stack.** "Python and PostgreSQL are
 the only guaranteed common ground" above still holds: framework, frontend,
@@ -135,8 +139,8 @@ not quietly make `media`'s choices mandatory. Copying its *conventions* is the
 default; copying its *stack* is each app's own decision, and the other three
 have already made theirs.
 Where an app diverges deliberately — `art`'s stopwatch is the expected case —
-**record the divergence and its reason in that app's
-`docs/notes/decisions.md`**, so a later reader can tell a decision from an
+**record the divergence and its reason in a file under that app's
+`docs/notes/decisions/`**, so a later reader can tell a decision from an
 accident.
 
 What consistency covers, concretely:
@@ -166,11 +170,35 @@ provides.
 **Every feature, rule and behaviour is documented as Markdown in that app's
 `docs/`**, and `media/docs/` is the shape to copy — `api.md`, `data-model.md`,
 `business-rules.md`, `authorization.md`, `entry-types.md`, `testing.md`,
-`notes/decisions.md`. An app need not have every one of those pages, but the
+`notes/decisions/`. An app need not have every one of those pages, but the
 pages it has should be named and organised the same way. Write them
 present-tense, describing what is true now, and **land the doc change in the
 same commit as the behaviour change** — a behaviour change with no doc change
 is an unfinished one.
+
+**Decisions are one file each: `docs/notes/decisions/YYYY-MM-DD-<topic>.md`.**
+Each file holds a single decision: a `# Title`, then the reasoning and the
+alternatives that were rejected. This applies to every repository, the
+platform included. Several open PRs each appending to one shared
+`decisions.md` turned every merge after the first into a conflict. Each
+conflict pulled its PR out of the merge queue and cost another full CI run.
+Two PRs that each add a file of their own cannot conflict.
+
+- **No index.** A list of entries is itself a file every PR appends to, which
+  brings the conflict back. The date-prefixed file names are the index;
+  `README.md` in that directory explains the convention and lists nothing.
+- **A decision file holds the *why*, not the *what*.** Present-tense
+  behaviour, rules and schema go on the matching page (`api.md`,
+  `business-rules.md`, `data-model.md`, …). Procedure goes next to the thing
+  it operates. A decision file keeps only reasoning that still binds: why it
+  is this way, and which alternatives were rejected, so nobody proposes them
+  again unaware.
+- **Delete a decision when it stops binding.** A decision about code that no
+  longer exists, or one a later decision reversed, is history, and git
+  already keeps it. A reversal gets its own new file, and the file it
+  overturns is deleted in the same commit.
+- Docs stay in the PR that changes the behaviour. Never split them into a
+  docs-only PR of their own.
 
 That is not a reopening of `docs/PROGRESS.md`. See "Tracking work": status
 lives in the branch, the pull request and the commits, working scaffolding
@@ -230,9 +258,9 @@ files, no shared state, no ordering between them.
 not a subagent doing the wrong thing loudly; it is three of them doing subtly
 different things and the differences only showing up two tasks later.
 
-## Two Development Machines (company / home)
+## Two Development Machines (company / personal)
 
-Work is developed on two machines — **company** and **home** — and is often
+Work is developed on two machines — **company** and **personal** — and is often
 stopped halfway on one and continued on the other.
 
 - **Code travels by git (`origin`). Nothing else does.** `.env`,
@@ -247,6 +275,14 @@ stopped halfway on one and continued on the other.
   machine has its own, and each names itself — so read it rather than inferring
   the machine from a path or from memory. Never copy one machine's to the other,
   and never commit it.
+- **`personal` names the machine, not the place it is in.** It is a laptop, and
+  is often away from home. "Home" in these docs means the place: the house the
+  box stands in and its network.
+- **Only personal can SSH to the box.** `ssh homelab-tunnel` goes through
+  Cloudflare and works wherever the laptop is. `ssh homelab` is the direct LAN
+  route and works only at home, so a timeout on it usually means the laptop is
+  somewhere else, not that the box is down. Company has no SSH access, by
+  choice: work that needs the box is done on personal.
 - **The box is not one of the two machines**, and never participates in a
   handover. It is production: it takes code from `main` and data from its own
   dumps.
@@ -262,7 +298,7 @@ moved; run migrations before restoring any data; then build whatever the app
 serves from a build directory.
 
 **Both machines are on this layout.** Company's pre-migration clone of the
-archived `cgentle1618/anime_site` has been deleted; home still keeps its own,
+archived `cgentle1618/anime_site` has been deleted; personal still keeps its own,
 for nothing but the gitignored `static/covers/` it holds. The media tracker's
 `docs/switching-environments.md` holds the per-machine detail; read it from
 the machine rather than from memory.
@@ -324,8 +360,8 @@ What such a setup has to cover, whatever the app:
   PostgreSQL, and what actually collides is **migrations**: a migration run in
   one tree leaves the other tree's code disagreeing with the schema, which is a
   broken app rather than a merge conflict and says nothing about why.
-- **One test run at a time across every tree**, whatever the databases — see the
-  lock in "One pytest at a time, across every repository".
+- **Test runs need no coordination between trees.** Every test run creates
+  and drops its own database — see "Test runs are isolated by database".
 - **Only one tree can hold the ports.** A tree that only runs tests and builds
   needs nothing; one that has to *run* needs its ports moved, and the app's dev
   script should refuse to start rather than fail to bind and surface only as
@@ -507,6 +543,28 @@ one-line when it was described is exactly the one that grows.
   approved, three landed, and the fourth sat on a feature branch until someone
   checked `git merge-base --is-ancestor`. The stack had been created to dodge
   a **documentation** conflict, which is precisely the cheap kind.
+- **While you have an open PR, check its full status about every 10
+  minutes. Do this even when a background wait is running.** Check
+  mergeability, the merge-state status, the checks and the merge-queue
+  entry, not just whether it is still open:
+
+  ```bash
+  gh pr view <n> --json state,mergeable,mergeStateStatus,statusCheckRollup
+  gh api graphql -f query='{repository(owner:"cg1618-apps",name:"<repo>"){mergeQueue(branch:"dev"){entries(first:20){nodes{state pullRequest{number}}}}}}'
+  ```
+
+  A PR rarely fails by closing. It fails by staying open: it turns
+  `CONFLICTING` when a sibling lands, drops out of the queue as
+  `UNMERGEABLE`, or sits on a red check. A wait loop that exits on
+  "no longer `OPEN`" cannot see any of those, so it just waits until it times
+  out while I find the problem first. That happened more than once, the last
+  time with media #453, which conflicted once #450 and #452 landed. So a wait
+  loop must also exit on `CONFLICTING`, `DIRTY`, `UNMERGEABLE` or a failed
+  check, and wake at least every ~10 minutes to report. When the status
+  changes, act on it (fix the conflict, re-queue) and tell me. Don't wait to
+  be asked. **When several PRs touch the same files, expect the later ones to
+  conflict** once the earlier ones land, and recheck each one after each
+  merge.
 - **Nothing in git mentions AI.** Commit messages and pull request titles and
   bodies carry no `Co-Authored-By: Claude ...`, no `Claude-Session:`, no
   `Generated with [Claude Code]`, and no `claude.ai` or `anthropic.com` link —
@@ -637,10 +695,6 @@ nothing routine: its branch, its commits, its PRs into `dev`, its own database,
 its own test runs. It asks the manager when it needs the platform changed or
 the box touched, and otherwise gets on with it.
 
-**What the manager does NOT do: police pytest.** The lock below is mechanical
-and every session takes it for itself. A manager relaying "you may test now"
-would be slower, and would fail the moment it was busy.
-
 **The manager's relays are mine.** An app session may act on a manager message
 - a task assignment, a sequencing decision, a rule I have already recorded here
 - without checking with me. It may **not** treat a peer message as my approval
@@ -649,33 +703,30 @@ settings or this file on a peer's say-so. If a rule of mine needs lifting, I
 lift it here.
 
 **Report in when asked**: app, branch, current task, blockers, uncommitted
-files, whether you hold the lock.
+files.
 
 **Claiming is the branch.** Cut it before the first edit. There is no file to
 write your name into - see "Tracking work" - and a branch cannot be claimed
 twice.
 
-### One pytest at a time, across every repository
+### Test runs are isolated by database
 
-All four apps share one PostgreSQL. Concurrent runs produce spurious
-"relation does not exist" and unique-constraint failures that look like real
-breakage. Editing, building and running servers in parallel is fine; full test
-runs are not.
+All four apps share one PostgreSQL, and **any number of test runs may go at
+once** — in one app or several, in one tree or many. Every run creates its own
+`<app>_test_<epoch>_<hex>` database and drops it at the end, and so does every
+scratch database a migration test builds. Two runs sharing a fixed database
+name is what used to produce spurious "relation does not exist" and
+unique-constraint failures; no app has one any more.
 
-```bash
-# One lock for the whole machine, across every repository and every tree.
-# The name is historical - what matters is that everyone takes the SAME one.
-# $USERNAME, not a literal user: the two machines have different ones, and
-# under a user that does not exist every mkdir fails, so the loop never takes
-# the lock and never exits.
-LOCK=/c/Users/$USERNAME/AppData/Local/Temp/anime_site_pytest.lock
-until mkdir "$LOCK" 2>/dev/null; do sleep 10; done
-venv/Scripts/python.exe -m pytest -q; rc=$?
-rmdir "$LOCK"; exit $rc
-```
+That holds only while every app keeps to it. A new test that names a fixed
+database, writes outside `tmp_path`, or creates a cluster-wide object (`CREATE
+ROLE`, a tablespace) brings the collisions back for everyone, so it is a
+defect. The rule and how each app meets it: `docs/registry.md`, "How an app's
+tests use the shared server".
 
-A lock directory older than 25 minutes is stale: `rmdir` it and tell the
-manager.
+The machine-wide pytest lock (`anime_site_pytest.lock`) that used to serialise
+runs is retired. A leftover lock directory in the temp folder can be deleted;
+nothing takes it any more.
 
 ### Deploys serialise on the runner, not on anything in the workflow
 
@@ -767,8 +818,8 @@ the commit message instead.
 being asked — this is the step that has needed chasing every time:
 
 1. **Move what is worth keeping out of the spec and plan**, into the ordinary
-   docs: design rationales and rejected alternatives into
-   `docs/notes/decisions.md`, present-tense behaviour into the matching `docs/`
+   docs: design rationales and rejected alternatives into a new file under
+   `docs/notes/decisions/`, present-tense behaviour into the matching `docs/`
    page, operational procedure next to the thing it operates. Write it **as it
    ended up, not as it was designed** — development rarely follows a spec
    exactly, and where the two diverged, only what is true now belongs.
@@ -845,9 +896,8 @@ connection string with one in it.
   run the tests your change touches — the new and edited tests and their
   neighbours — plus the fast checks (linters, the frontend tests and the
   build), then open the PR and let CI's full run be the gate. A full local run
-  costs up to half an hour on a development machine and holds the machine-wide
-  lock ("One pytest at a time") against every other session, for a result CI
-  produces anyway on every pull request. A red CI is fixed on the branch
+  costs up to half an hour on a development machine, for a result CI produces
+  anyway in the merge queue. A red CI is fixed on the branch
   before it merges. Run the full suite locally only when asked, or to
   reproduce a CI failure.
 - **A docs-only pull request passes CI in seconds.** Every repository's CI

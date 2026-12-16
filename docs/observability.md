@@ -34,13 +34,13 @@ hover the ⓘ rather than guessing what a panel counts.
 | --- | --- | --- |
 | How much is happening? | Lines, selected range · Log volume by container | a step change with no deploy behind it |
 | How much of it is wrong? | Application errors · by app | any number above zero |
-| Is everything still alive? | **Containers reporting** | a number below ten |
+| Is everything still alive? | **Containers reporting** | a number below eleven |
 | What happened to this request? | Find one request | — |
 
 ### `Containers reporting` is the alarm; everything else is context
 
-The box runs **ten** containers: four apps, `db`, `cloudflared`, `apex`, and
-the collector's own three. So ten is right and anything less is wrong, with no
+The box runs **eleven** containers: five apps, `db`, `cloudflared`, `apex`, and
+the collector's own three. So eleven is right and anything less is wrong, with no
 interpretation required. A container that stops logging has almost always
 stopped.
 
@@ -84,7 +84,7 @@ The same window, queried on the field, returned **zero**. Four versus nought on
 one container, forty-nine versus nought across the box.
 
 So the panel counts what the application *said its level was*, and it covers
-the four apps only, because only they emit JSON.
+the five apps only, because only they emit JSON.
 
 **Grouped by `app`, not `container`.** `app` is what the application calls
 itself — the registry name — and `container` is what docker calls the process.

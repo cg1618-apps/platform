@@ -91,7 +91,7 @@ uvicorn starting at all, so this only bites when the stranded socket holds the
 loopback address.
 
 **A port guard should be address-agnostic even though the collision is not.**
-All four `dev.ps1` scripts check `Get-NetTCPConnection -LocalPort <port> -State
+All five `dev.ps1` scripts check `Get-NetTCPConnection -LocalPort <port> -State
 Listen` with no address filter, while their uvicorn binds `127.0.0.1`. Those
 come apart in the second row above: an orphan holding `0.0.0.0` makes the guard
 abort even though uvicorn would have started fine.
@@ -118,7 +118,7 @@ identical to a free one.
 Fixing it belongs to `media`. So that a constant in one repository and a table
 in another cannot disagree, **the floor is 8050**: apps keep `8000`-`8049`, and
 every worktree allocates from `8050` upward within the schema's `8000`-`8099`
-block. Four apps hold 8000-8003 today and 46 slots is more headroom than the
+block. Five apps hold 8000-8004 today and 45 slots is more headroom than the
 registry will plausibly need, so a worktree can never walk into an app's slot.
 
 A worktree's Vite port follows the same derivation as an app's,

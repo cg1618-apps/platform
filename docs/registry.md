@@ -360,7 +360,7 @@ the rule below.
   database with a fixed name — since those are shared by every database on the
   server.
 
-**All four apps meet this, and a new test that breaks it is a defect.** One
+**All five apps meet this, and a new test that breaks it is a defect.** One
 fixed name brings the collisions back for every run of that app, and a session
 cannot tell from the outside that it has happened.
 

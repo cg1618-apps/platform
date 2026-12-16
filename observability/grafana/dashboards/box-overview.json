@@ -69,7 +69,7 @@
     {
       "type": "stat",
       "title": "Application errors",
-      "description": "The real count, read off the level FIELD rather than searched for as text. Covers the four apps only, because only they emit JSON.\n\nThis panel used to be a text match and over-counted badly. On 2026-09-20 it read 49 for the whole box, of which 40 were Grafana describing itself and 4 were food's STARTUP lines - INFO records whose logger is named uvicorn.error, which is uvicorn's general logger rather than an error logger. The true count for that window was zero.",
+      "description": "The real count, read off the level FIELD rather than searched for as text. Covers the five apps only, because only they emit JSON.\n\nThis panel used to be a text match and over-counted badly. On 2026-09-20 it read 49 for the whole box, of which 40 were Grafana describing itself and 4 were food's STARTUP lines - INFO records whose logger is named uvicorn.error, which is uvicorn's general logger rather than an error logger. The true count for that window was zero.",
       "id": 2,
       "datasource": {
         "type": "loki",
@@ -119,7 +119,7 @@
     {
       "type": "stat",
       "title": "Containers reporting",
-      "description": "How many containers wrote anything. The box runs TEN: four apps, db, cloudflared, apex, and the collector's own three.\n\nThis is the panel that needs no interpretation. Below ten, something has stopped - a container that stops logging has almost always stopped.",
+      "description": "How many containers wrote anything. The box runs ELEVEN: five apps, db, cloudflared, apex, and the collector's own three.\n\nThis is the panel that needs no interpretation. Below eleven, something has stopped - a container that stops logging has almost always stopped.",
       "id": 3,
       "datasource": {
         "type": "loki",

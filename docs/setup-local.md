@@ -3,7 +3,7 @@
 Last verified: 2026-10-09
 
 This page takes a Windows machine with nothing on it to a working copy of the
-whole project: the platform checkout, all four apps cloned inside it, the shared
+whole project: the platform checkout, all five apps cloned inside it, the shared
 development PostgreSQL, and each app running on its registered ports.
 
 It covers what the apps have in common. Each app's own `docs/` holds what only

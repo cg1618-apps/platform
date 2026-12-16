@@ -99,12 +99,11 @@ apps:
     repo: git@github.com:cg1618-apps/health.git
     # Health data is on bin/validate_apps.py's never-public list, so unlike
     # travel and art this is not expected to flip: the edge gate is the
-    # permanent one. Planned until the repository can serve - see
-    # docs/registry.md, "Adding an application".
+    # permanent one.
     exposure: cloudflare-access
     health_path: /api/health
     migrations: true
-    status: planned
+    status: live
     description: Body measurements and exercise
 
   # The box's own observability, and the first entry that is NOT an app in

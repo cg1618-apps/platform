@@ -15,13 +15,13 @@ in something else.
 These two words are not interchangeable here, and the owner uses them
 precisely.
 
-- **"project"** means the **whole platform** — this repository, all four
+- **"project"** means the **whole platform** — this repository, all five
   applications and the shared stack they run on, taken together. "the
   project's conventions", "across the project", "does the project have X"
   are all statements about the integrated whole, not about any one
   application.
 - **"app"** means **one** of the applications — `media`, `food`, `travel`,
-  `art`. It is the unit that has its own repository, its own `CLAUDE.md`, its
+  `art`, `health`. It is the unit that has its own repository, its own `CLAUDE.md`, its
   own database and its own row in `apps.yml`.
 
 So "the project" is the thing this repository is the master of, and "an app"
@@ -77,12 +77,11 @@ them and does not contain them.
 | `food` | Ingredient library, how to pick and preserve them, recipes and general recipes, what is cookable with notes, the cooking schedule, what is in the kitchen now, desserts with health information, a random picker, restaurants. |
 | `travel` | Packing and buying lists, rules, transport information, and the current planned trip. The smallest of the four. |
 | `art` | Practice records and progress, a stopwatch and timer, what to draw, references, schedule, tool notes, libraries of expressions and accessories, a roadmap, and artists worth following. |
-| `health` | Body measurements — weight, blood pressure, heart rate, sleep — and exercise. The newest, and `planned` in `apps.yml` until it can serve. |
+| `health` | Body measurements — weight, blood pressure, heart rate, sleep — and exercise. The newest, and still a skeleton: no tables or features yet. |
 
-`media`, `food`, `travel` and `art` are `live` in `apps.yml`; `health` is
-`planned`, which reserves its hostname, port and database without routing it. **Their exposure is not
-uniform, and `apps.yml` is the only statement of it that counts** — `media` and
-`food` are `public`, `travel` and `art` are `cloudflare-access`, so those two
+All five are `live` in `apps.yml`. **Their exposure is not uniform, and
+`apps.yml` is the only statement of it that counts** — `media` and `food` are
+`public`; `travel`, `art` and `health` are `cloudflare-access`, so those three
 need an Access application covering their hostname before they serve. A
 `cloudflare-access` hostname whose DNS record has no Access application behind
 it looks identical to a working one from everywhere except the open internet;
@@ -711,7 +710,7 @@ twice.
 
 ### Test runs are isolated by database
 
-All four apps share one PostgreSQL, and **any number of test runs may go at
+All five apps share one PostgreSQL, and **any number of test runs may go at
 once** — in one app or several, in one tree or many. Every run creates its own
 `<app>_test_<epoch>_<hex>` database and drops it at the end, and so does every
 scratch database a migration test builds. Two runs sharing a fixed database

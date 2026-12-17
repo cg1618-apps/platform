@@ -13,7 +13,9 @@ and ignored by it, so the histories never meet.
 - `schema/apps.schema.json` — the shape `apps.yml` must have.
 - `bin/validate_apps.py` — the policy a schema cannot express.
 - `docs/setup-local.md` — setting up a development machine: the platform,
-  the four apps inside it, and the shared development database.
+  the apps inside it, and the shared development database.
+- `docs/git-workflow.md`, `docs/sessions.md`, `docs/two-machines.md`,
+  `docs/documentation.md` — how work is done here; `CLAUDE.md` holds the rules.
 - `docs/registry.md` — what `apps.yml` guarantees, and how an app is added.
 - `docs/shared-stack.md` — the PostgreSQL and tunnel every app shares, and
   the contract an app joins them on.

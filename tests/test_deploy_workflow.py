@@ -25,7 +25,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOWS = ROOT / ".github" / "workflows"
 DEPLOY_APP = WORKFLOWS / "deploy-app.yml"
-REGISTRY_DOC = ROOT / "docs" / "registry.md"
+REGISTRY_DOC = ROOT / "docs" / "registry" / "adding-an-app.md"
 
 SELF_HOSTED = "self-hosted"
 
@@ -459,7 +459,7 @@ def caller_example() -> dict:
     text = REGISTRY_DOC.read_text(encoding="utf-8")
     blocks = re.findall(r"```yaml\n(.*?)```", text, re.DOTALL)
     callers = [b for b in blocks if "deploy-app.yml" in b]
-    assert len(callers) == 1, f"{len(callers)} caller examples in registry.md"
+    assert len(callers) == 1, f"{len(callers)} caller examples in {REGISTRY_DOC.name}"
     return yaml.safe_load(callers[0])
 
 

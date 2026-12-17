@@ -63,7 +63,7 @@ Where an app ships a worktree helper, use it. If the helper hard-codes
   should refuse to start rather than fail to bind.
 
 Test runs need no coordination between trees: see
-[registry.md](registry.md#how-an-apps-tests-use-the-shared-server).
+[registry.md](registry/ci-and-tests.md#how-an-apps-tests-use-the-shared-server).
 
 ## When two sessions do share a directory
 

@@ -101,7 +101,7 @@ true.
 
 Almost every entry is an application in a repository of its own. One is not —
 `logs`, the box's observability, which lives in this repository and carries
-`repo: null`. See "[`repo: null` — an entry the platform itself
+`repo: null`. See [`repo: null` — an entry the platform itself
 owns](registry/adding-an-app.md#repo-null--an-entry-the-platform-itself-owns) for why it is
 registered while the apex page is not.
 

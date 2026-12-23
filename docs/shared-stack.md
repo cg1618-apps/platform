@@ -1,6 +1,6 @@
 # The shared stack
 
-Last verified: 2026-11-19
+Last verified: 2026-12-23
 
 `docker-compose.prod.yml` in this repository runs the half of the box that
 belongs to no single application: one PostgreSQL and one Cloudflare Tunnel. It
@@ -183,6 +183,47 @@ home connection is down. Check a public hostname first: if
 `https://media.cg1618.com/api/health` answers, the box and the tunnel are up
 and the fault is on the SSH side. If nothing answers, "The box recovers itself"
 below is the next place to look.
+
+## The box resolves through 1.1.1.1, not the ISP
+
+The box takes its address from DHCP on `eno1`, but **not the DNS server DHCP
+offers**. That server is HiNet's `168.95.1.1`, whose filter answers some real
+hostnames with a block page: `api.igdb.com` came back as `182.173.0.181`, a host
+presenting a self-signed `rpz10-landing` certificate. Outbound HTTPS to such a
+name fails as a certificate error, a timeout or a reset, never as a DNS error,
+so it reads like the upstream service being down.
+
+`/etc/netplan/90-dns.yaml` overrides it, leaving the installer's
+`00-installer-config.yaml` untouched:
+
+```yaml
+network:
+  version: 2
+  ethernets:
+    eno1:
+      dhcp4-overrides:
+        use-dns: false
+      nameservers:
+        addresses: [1.1.1.1, 8.8.8.8]
+```
+
+It is a root change, so it is recorded here rather than automated. On a
+rebuilt box, write the file with `chmod 600`, apply it with `sudo netplan try`
+(it reverts after 120 s unless confirmed, which matters over the tunnel), then
+check:
+
+```bash
+resolvectl status eno1 | grep "DNS Server"   # 1.1.1.1 8.8.8.8, no 168.95.1.1
+getent hosts api.igdb.com                    # 54.192.248.x, not 182.173.0.181
+```
+
+**A container keeps the DNS it was created with.** After changing the host's
+resolvers, recreate the app containers (a deploy does it); a `docker restart`
+is not enough.
+
+When an outbound integration fails from the box but works from a laptop,
+compare `getent hosts <name>` on the box with `dig +short <name> @1.1.1.1`
+before suspecting the service.
 
 ## The apex page
 
